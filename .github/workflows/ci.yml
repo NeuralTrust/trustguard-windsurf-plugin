@@ -31,22 +31,54 @@ jobs:
       - name: Bootstrap script syntax
         run: sh -n hooks/trustguard-hook.sh
 
-      - name: Hook installer, per host
+      - name: Cross-compile every release target
+        run: scripts/build-dist.sh ci "$RUNNER_TEMP/dist"
+
+      # The supported install path must not depend on an interpreter or build
+      # tool the endpoint may not have.
+      - name: No Python or make in the shipped bootstraps
         run: |
-          # Cascade: seven events under a "hooks" key.
-          python3 scripts/install-hooks.py install hooks "$RUNNER_TEMP/hooks.json" --host cascade
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1]))['hooks']; assert len(d)==7, list(d)" "$RUNNER_TEMP/hooks.json"
+          if grep -nEi 'python|\bmake\b' hooks/trustguard-hook.sh hooks/trustguard-hook.ps1; then
+            echo "::error::the bootstraps must only use what ships with the OS"
+            exit 1
+          fi
 
-          # Devin Local, user level: four events under a "hooks" key. This is
-          # the default host, because Devin Local reads the Cascade file too
-          # and wiring both would evaluate every event twice.
-          python3 scripts/install-hooks.py install hooks --devin-config "$RUNNER_TEMP/devin.json"
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1]))['hooks']; assert len(d)==4, list(d)" "$RUNNER_TEMP/devin.json"
+  installer:
+    # The installer reaches business endpoints that have no Python and no make,
+    # so it is exercised on every OS through the bootstrap an endpoint actually
+    # runs: the POSIX one on Linux and macOS, the PowerShell one under Windows
+    # PowerShell 5.1 (the one that ships with Windows). Each run covers both
+    # hosts, the project file, merge preservation of foreign hooks and keys,
+    # idempotent re-runs, a malformed config left untouched, uninstall and
+    # purge.
+    name: Installer (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
 
-          # Devin Local, project level: the file itself is the hooks object.
-          python3 scripts/install-hooks.py install hooks --devin-config "$RUNNER_TEMP/devin.json" --project "$RUNNER_TEMP/proj"
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d)==4, list(d)" "$RUNNER_TEMP/proj/.devin/hooks.v1.json"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
 
-          # Uninstall leaves nothing of ours behind.
-          python3 scripts/install-hooks.py uninstall "$RUNNER_TEMP/hooks.json" --host both --devin-config "$RUNNER_TEMP/devin.json"
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1])).get('hooks',{}); assert not d, d" "$RUNNER_TEMP/devin.json"
+      - name: Unit tests
+        run: go test ./cli/
+
+      - name: Build
+        shell: bash
+        run: |
+          ext=""
+          if [ "$RUNNER_OS" = Windows ]; then ext=".exe"; fi
+          go build -buildvcs=false -trimpath -o "bin/trustguard-windsurf$ext" ./cli
+
+      - name: End-to-end, POSIX bootstrap
+        if: runner.os != 'Windows'
+        run: sh tests/installer.sh bin/trustguard-windsurf
+
+      - name: End-to-end, PowerShell bootstrap (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\installer.ps1 -Binary bin\trustguard-windsurf.exe
