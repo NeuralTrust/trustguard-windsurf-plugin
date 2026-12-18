@@ -7,11 +7,11 @@
 
 param([switch]$InstallOnly)
 
-$Version = '0.1.3'
+$Version = '0.1.4'
 
 $Sha256 = @{
-    'amd64' = 'd8978bdc90930a9297294d251b407370bd26e0df91769d87024259c018960529'
-    'arm64' = 'b3508610fbb546d214603b22c11b15664922ab45058f62a2914d9da13b806266'
+    'amd64' = 'a1e781d3608e07b11ac168ad3e13cdf5f0c1f204065aa5b5a9d8072432c2e706'
+    'arm64' = '859eda7d705e2a1bebdc095ba0e1e235257f8aba786263e19bb45b8150ae61b5'
 }
 
 # Cascade writes the event and closes stdin; it may span several lines. The

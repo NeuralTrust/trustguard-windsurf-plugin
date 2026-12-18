@@ -11,17 +11,17 @@
 # The VERSION and SHA256_* table are updated per release.
 set -u
 
-VERSION="0.1.3"
+VERSION="0.1.4"
 BASE_URL="${TRUSTGUARD_WINDSURF_DOWNLOAD_BASE:-https://github.com/NeuralTrust/trustguard-windsurf-plugin/releases/download}"
 BIN_DIR="${TRUSTGUARD_WINDSURF_BIN_DIR:-$HOME/.trustguard/bin}"
 
 # Per-platform SHA-256 of the release binaries (filled per release).
-SHA256_darwin_amd64="150cc8e9692d3af00367796e1114cd2c1ca4544ce6163b1c2dd41aed9af9f5d5"
-SHA256_darwin_arm64="31422e80d2e8039916389cab47c2fdc94c68de0bc469bfca83cc1c041a669797"
-SHA256_linux_amd64="44e4bd016d278f15f958e0a0d5d769052087b427641fef3b5e2494478d894458"
-SHA256_linux_arm64="07fce18ad94750fcc1de64dbf97d0f2a51be5a78df77d752c5772de6831af372"
-SHA256_windows_amd64="d8978bdc90930a9297294d251b407370bd26e0df91769d87024259c018960529"
-SHA256_windows_arm64="b3508610fbb546d214603b22c11b15664922ab45058f62a2914d9da13b806266"
+SHA256_darwin_amd64="0340cb06fb6ef2853b4fc7212a53aa493dc35185d71feaec3b90f6246852aefa"
+SHA256_darwin_arm64="9337294497a619d00cbc60f7b44688523b17fb82d0bdfac254a03533c81017e0"
+SHA256_linux_amd64="8e5267f7f8b4f4e5ecd6f8412e418095fd4e530057dead5ecc8ea4eade49faf9"
+SHA256_linux_arm64="f52a6ecaac2fa6e22183701f65c3742ab6cb12b931f629fa256f198de7c1e27f"
+SHA256_windows_amd64="a1e781d3608e07b11ac168ad3e13cdf5f0c1f204065aa5b5a9d8072432c2e706"
+SHA256_windows_arm64="859eda7d705e2a1bebdc095ba0e1e235257f8aba786263e19bb45b8150ae61b5"
 
 fail_open() {
     echo "trustguard-windsurf bootstrap: $1 — allowing without evaluation" >&2
