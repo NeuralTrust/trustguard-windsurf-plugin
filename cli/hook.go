@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -99,10 +100,6 @@ func runHook(stdin io.Reader, stdout, stderr io.Writer, cfg Config) (int, error)
 }
 
 func decideEvent(cfg Config, in hookInput, info toolInfo, hookAttrs map[string]any) verdict {
-	if cfg.APIKey == "" {
-		logf("TRUSTGUARD_API_KEY missing; allowing %s without evaluation", in.AgentActionName)
-		return verdict{permission: permissionAllow}
-	}
 	if !cfg.eventEnabled(in.AgentActionName) {
 		return verdict{permission: permissionAllow}
 	}
@@ -114,7 +111,11 @@ func decideEvent(cfg Config, in hookInput, info toolInfo, hookAttrs map[string]a
 
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.timeout())
 	defer cancel()
-	res, err := newGuardClient(cfg).Evaluate(ctx, req)
+	res, err := newGuardClient(cfg, brokerHookWindsurf).Evaluate(ctx, req)
+	if errors.Is(err, errNoKey) {
+		logf("TRUSTGUARD_API_KEY missing and no TrustSensor broker; allowing %s without evaluation", in.AgentActionName)
+		return verdict{permission: permissionAllow}
+	}
 	if err != nil {
 		logf("evaluate failed (%s): %v", in.AgentActionName, err)
 		if cfg.FailMode == "closed" {
