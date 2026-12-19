@@ -123,6 +123,33 @@ Then write `~/.trustguard/windsurf.json` (`chmod 600`) and reload Windsurf:
    > account by MDM and monitor coverage from Activity rather than relying on
    > the hooks being undisableable; the paths above still apply to Cascade.
 
+With a managed `api_key` (or `broker`) present, `api_key`, `data_url`,
+`fail_mode` and `broker` cannot be overridden from the user file or the
+environment.
+
+### With the TrustSensor endpoint agent
+
+Where the TrustSensor endpoint agent runs, the hook evaluates through its
+local broker (`/var/run/trustsensor/broker.sock` on macOS,
+`/run/trustsensor/broker.sock` on Linux, `\\.\pipe\TrustSensor.Broker` on
+Windows) before anything else, as hook `windsurf` for Cascade and `devin` for
+Devin Local. The agent authenticates the device to TrustGuard and states who
+ran the hook (the MDM email of the OS account), so the device needs no `tgk_…`
+key.
+
+| The broker | The hook |
+| --- | --- |
+| Serves the hook | Uses TrustGuard's answer; a TrustGuard error applies `fail_mode` |
+| Is absent, or answers `not_configured` | Evaluates with `api_key` as before; without one, allows |
+| Answers `unavailable` | Applies `fail_mode` (it does not fall back to the key) |
+
+The hook uses the socket only if root owns it and its directory; on Windows,
+only a pipe the system owns. `"broker": "off"` (or `TRUSTGUARD_BROKER=off`)
+always uses the key. A `broker` setting in the managed file locks it, as
+`api_key` does, so a fleet where every device runs the agent can ship
+`{"broker": "auto", "fail_mode": "closed"}` without a key. Agent side:
+TrustSensor `docs/broker.md`.
+
 ## Event → evaluation mapping (Devin Local)
 
 Devin Local sends one `PreToolUse`/`PostToolUse` event for every tool and names
@@ -202,7 +229,7 @@ variables winning unless managed mode locks the field:
 | Field | Env | Default | Meaning |
 |---|---|---|---|
 | `data_url` | `TRUSTGUARD_DATA_URL` | `http://localhost:8081` | TrustGuard data-plane base URL |
-| `api_key` | `TRUSTGUARD_API_KEY` | — | Collector API key (`tgk_…`). Without it every event is allowed |
+| `api_key` | `TRUSTGUARD_API_KEY` | — | Collector API key (`tgk_…`). Without it, and without a TrustSensor broker serving the hook, every event is allowed |
 | `fail_mode` | `TRUSTGUARD_FAIL_MODE` | `open` | `open` allows, `closed` blocks when TrustGuard is unreachable |
 | `ask_action` | `TRUSTGUARD_ASK_ACTION` | `deny` | What an `ask` verdict does: `deny` or `allow` with a notice |
 | `transform_action` | `TRUSTGUARD_TRANSFORM_ACTION` | `deny` | What a DLP `transform` verdict does: `deny` or `allow`; `ask` follows `ask_action` |
@@ -212,6 +239,8 @@ variables winning unless managed mode locks the field:
 | `consumer_id` | `TRUSTGUARD_CONSUMER_ID` | — | Sent as `consumer_id` |
 | `devin_block_mode` | `TRUSTGUARD_DEVIN_BLOCK_MODE` | `json` | How Devin Local is told to block: `json` (stdout decision) or `exit2` |
 | `events` | — | all on | Disable events, e.g. `{"pre_read_code": false}`. Cascade event names keep working on Devin Local: `pre_read_code` disables `PreToolUse` for read tools, and so on |
+| `broker` | `TRUSTGUARD_BROKER` | `auto` | `auto` evaluates through the TrustSensor agent's broker where it serves the hook; `off` always uses `api_key` |
+| `broker_endpoint` | `TRUSTGUARD_BROKER_ENDPOINT` | the agent's socket or pipe | Replaces the broker's endpoint (tests) |
 
 ## Repository layout
 

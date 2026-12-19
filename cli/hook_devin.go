@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -170,10 +171,6 @@ func runDevinHook(raw json.RawMessage, stdout, stderr io.Writer, cfg Config) (in
 }
 
 func decideDevinEvent(cfg Config, in devinInput, hookAttrs map[string]any) verdict {
-	if cfg.APIKey == "" {
-		logf("TRUSTGUARD_API_KEY missing; allowing %s without evaluation", in.HookEventName)
-		return verdict{permission: permissionAllow}
-	}
 	if !devinEventEnabled(cfg, in) {
 		return verdict{permission: permissionAllow}
 	}
@@ -185,7 +182,11 @@ func decideDevinEvent(cfg Config, in devinInput, hookAttrs map[string]any) verdi
 
 	ctx, cancel := context.WithTimeout(context.Background(), cfg.timeout())
 	defer cancel()
-	res, err := newGuardClient(cfg).Evaluate(ctx, req)
+	res, err := newGuardClient(cfg, brokerHookDevin).Evaluate(ctx, req)
+	if errors.Is(err, errNoKey) {
+		logf("TRUSTGUARD_API_KEY missing and no TrustSensor broker; allowing %s without evaluation", in.HookEventName)
+		return verdict{permission: permissionAllow}
+	}
 	if err != nil {
 		logf("evaluate failed (%s): %v", in.HookEventName, err)
 		if cfg.FailMode == "closed" {
