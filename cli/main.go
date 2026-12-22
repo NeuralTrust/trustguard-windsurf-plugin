@@ -15,8 +15,14 @@
 //
 // Subcommands:
 //
-//	hook     read one hook event from stdin, evaluate it, answer (default)
-//	version  print the integration version
+//	hook       read one hook event from stdin, evaluate it, answer (default)
+//	install    wire the hook bootstraps into the agent hosts' configs
+//	uninstall  remove the TrustGuard entries from those configs
+//	version    print the integration version
+//
+// install and uninstall replace scripts/install-hooks.py, so wiring the hooks
+// on an endpoint needs nothing but this binary and the bootstraps (no Python,
+// no make); see install.go.
 package main
 
 import (
@@ -40,6 +46,8 @@ func main() {
 			os.Exit(1)
 		}
 		os.Exit(code)
+	case "install", "uninstall":
+		os.Exit(runInstaller(cmd, os.Args[2:], os.Stdout, os.Stderr))
 	case "version":
 		fmt.Println(integrationVersion)
 	case "help", "-h", "--help":
@@ -56,7 +64,11 @@ func printUsage() {
 
 Usage:
   trustguard-windsurf [hook]         evaluate one hook event (stdin JSON → exit code)
+  trustguard-windsurf install [...]  wire the hooks into Devin Local and/or Cascade
+  trustguard-windsurf uninstall [...] remove the TrustGuard hook entries
   trustguard-windsurf version        print version
+
+Run "trustguard-windsurf install --help" for the installer options.
 
 Runtime configuration (env wins over ~/.trustguard/windsurf.json, except when
 MDM managed mode locks api_key/data_url/fail_mode/broker):

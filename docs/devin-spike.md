@@ -45,8 +45,8 @@ optional session-correlation work is possible.
 **Devin Local reads the Cascade hooks file.** `/hooks` listed entries from
 both `~/.config/devin/config.json` and `~/.codeium/windsurf/hooks.json`, and
 each action visibly ran the hook twice. Wiring both hosts therefore evaluates
-every event twice. `install-hooks.py` now defaults to `--host devin` and warns
-on `both`.
+every event twice. The installer (`trustguard-windsurf install`) now defaults
+to `--host devin` and warns on `both`.
 
 **Payload fields observed**
 

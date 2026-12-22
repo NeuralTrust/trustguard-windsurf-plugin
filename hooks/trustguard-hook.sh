@@ -8,6 +8,18 @@
 # event on. Every bootstrap failure fails open (Cascade must never brick) with a
 # warning on stderr: exit 0 with no output lets the action proceed.
 #
+# Installer mode, for endpoints with nothing but what the OS ships:
+#
+#   sh trustguard-hook.sh install   [options]   wire the hooks (Devin Local by default)
+#   sh trustguard-hook.sh uninstall [options]   remove the TrustGuard entries
+#
+# resolves the binary the same way, downloads the pinned release in the
+# foreground when none is installed, and hands over to
+# `trustguard-windsurf install|uninstall`, which does the merge on every OS
+# (`trustguard-windsurf install --help` lists the options). install copies
+# this script and its PowerShell twin into the hooks dir first. Unlike a hook
+# event, installer mode fails loudly: any problem exits non-zero.
+#
 # The VERSION and SHA256_* table are updated per release.
 set -u
 
@@ -23,7 +35,28 @@ SHA256_linux_arm64="2fa11cb210019578ae1e59f804cd517f03ac06fa5e601799887bea6ec96f
 SHA256_windows_amd64="4d2c381637eb0b34c849e24f0026402371d70d5671e8057883a77322ae5a9ece"
 SHA256_windows_arm64="d049725a4dd40b6c225c5c6cbcf13987305dacd3c6c3e938c3cfcc755f7425fb"
 
+# Hosts run the bootstrap without arguments: that is a hook event.
+MODE="hook"
+case "${1:-}" in
+    install | uninstall)
+        MODE="$1"
+        shift
+        if [ "$MODE" = install ]; then
+            SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || {
+                echo "trustguard-windsurf installer: cannot locate the bootstrap directory" >&2
+                exit 1
+            }
+            set -- --from "$SCRIPT_DIR" "$@"
+        fi
+        ;;
+    *) set -- ;;
+esac
+
 fail_open() {
+    if [ "$MODE" != hook ]; then
+        echo "trustguard-windsurf installer: $1" >&2
+        exit 1
+    fi
     echo "trustguard-windsurf bootstrap: $1 — allowing without evaluation" >&2
     # Exit 0 is allow in the Cascade contract; stdout stays empty so nothing
     # is shown in the Cascade panel.
@@ -31,7 +64,7 @@ fail_open() {
 }
 
 if command -v trustguard-windsurf >/dev/null 2>&1; then
-    exec trustguard-windsurf hook
+    exec trustguard-windsurf "$MODE" "$@"
 fi
 
 EXT=""
@@ -45,12 +78,12 @@ esac
 # Local and MDM installs use the stable, unversioned filename.
 LOCAL_BIN="$BIN_DIR/trustguard-windsurf$EXT"
 if [ -x "$LOCAL_BIN" ]; then
-    exec "$LOCAL_BIN" hook
+    exec "$LOCAL_BIN" "$MODE" "$@"
 fi
 
 BIN="$BIN_DIR/trustguard-windsurf-$VERSION$EXT"
 if [ -x "$BIN" ]; then
-    exec "$BIN" hook
+    exec "$BIN" "$MODE" "$@"
 fi
 
 if [ -z "$OS" ]; then
@@ -96,6 +129,12 @@ install_binary() {
     chmod 0755 "$TMP" || { rm -f "$TMP"; return 1; }
     mv -f "$TMP" "$BIN" || { rm -f "$TMP"; return 1; }
 }
+
+# Installer mode needs the binary now: fetch it in the foreground.
+if [ "$MODE" != hook ]; then
+    install_binary || fail_open "could not download and verify $URL"
+    exec "$BIN" "$MODE" "$@"
+fi
 
 LOCK="$BIN_DIR/install-windsurf-$VERSION.lock"
 if [ -d "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +10 2>/dev/null)" ]; then

@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
 """Wire the TrustGuard hooks into Cascade and/or Devin Local.
 
+DEVELOPER CONVENIENCE ONLY, not the supported install path. Endpoints wire the
+hooks with the binary's own installer, which needs neither Python nor make:
+
+    sh hooks/trustguard-hook.sh install [options]                 (macOS, Linux)
+    powershell -File hooks\trustguard-hook.ps1 -Install [options]  (Windows)
+    trustguard-windsurf install [options]                         (any OS)
+
+That installer (cli/install.go) is the reference implementation; this script
+is kept in step with it for now and may be removed.
+
 Devin Desktop replaced Cascade with Devin Local, which shares the Devin CLI
 hook contract. The two hosts read different files in different shapes, so this
 script writes both and the binary tells the events apart at runtime:
@@ -63,10 +73,10 @@ CASCADE_EVENTS = {
 # devinToolCategories in cli/hook_devin.go), so coverage does not depend on a
 # regex in a config file staying in sync with the tool names Devin ships.
 #
-# Stop is registered but currently evaluates nothing: its payload does not
-# carry the assistant response, so the output inspection Cascade did on
-# post_cascade_response has no equivalent yet. It stays wired so the gap closes
-# with a binary upgrade alone if the payload gains the response.
+# Stop evaluates the assistant response: the payload Devin Local sends carries
+# it in last_assistant_message (not in the published event reference), and the
+# binary records it as llm output, never blocking, as post_cascade_response did
+# on Cascade. See README "The assistant response".
 DEVIN_EVENTS = ["UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"]
 
 HOOK_TIMEOUT_SECONDS = 30
