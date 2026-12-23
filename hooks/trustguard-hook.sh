@@ -100,7 +100,10 @@ devin_block_exit2() {
 hook_event() {
     [ -t 0 ] && return 0
     EVENT_FILE=$(mktemp 2>/dev/null) || return 0
-    cat <&0 >"$EVENT_FILE" 2>/dev/null &
+    # An asynchronous command starts with stdin on /dev/null, so keep the real
+    # one on fd 3 for the reader.
+    exec 3<&0
+    cat <&3 >"$EVENT_FILE" 2>/dev/null &
     READER=$!
     TRIES=0
     while kill -0 "$READER" 2>/dev/null && [ "$TRIES" -lt 5 ]; do
@@ -109,6 +112,7 @@ hook_event() {
     done
     kill "$READER" 2>/dev/null
     wait "$READER" 2>/dev/null
+    exec 3<&-
     grep -Eo '"(hook_event_name|agent_action_name)"[[:space:]]*:[[:space:]]*"[A-Za-z_]*"' "$EVENT_FILE" 2>/dev/null |
         head -n 1 | sed 's/^[^:]*:[[:space:]]*"\(.*\)"$/\1/'
     rm -f "$EVENT_FILE"
