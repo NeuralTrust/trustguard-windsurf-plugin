@@ -1,4 +1,4 @@
-.PHONY: build dist test test-installer lint install-local install-hooks uninstall-local release-plan
+.PHONY: build dist test test-installer test-dev-release lint install-local install-hooks uninstall-local release-plan
 
 HOOKS_DIR ?= $(HOME)/.trustguard/windsurf-hooks
 HOOKS_JSON ?= $(HOME)/.codeium/windsurf/hooks.json
@@ -24,9 +24,13 @@ test: ## Run the test suite
 test-installer: build ## End-to-end test of the hook installer through the bootstrap (needs jq)
 	sh tests/installer.sh bin/trustguard-windsurf
 
+test-dev-release: ## Check release planning and the managed Devin Local package in a scratch repo
+	python3 -B tests/dev-release.py
+
 lint: ## Vet the sources and check the bootstrap syntax
 	go vet ./cli/
 	sh -n hooks/trustguard-hook.sh
+	sh -n managed/macos/trustguard-hook.sh
 	sh -n tests/installer.sh
 
 release-plan: ## Print what the Release workflow would do (mode + version)
