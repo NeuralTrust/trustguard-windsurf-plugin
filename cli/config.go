@@ -27,9 +27,7 @@ type Config struct {
 	// Cascade has no approval prompt, so "deny" (default) blocks the action
 	// and "allow" lets it through with a notice.
 	AskAction string `json:"ask_action"`
-	// TransformAction maps a `transform` verdict (DLP found PII/secrets; hooks
-	// cannot rewrite content): "deny" (default) or "allow". "ask" is accepted
-	// and follows ask_action.
+	// TransformAction is parsed so existing config files load; it has no effect on a mask, which is always denied.
 	TransformAction string `json:"transform_action"`
 	// ReportNotice prints a notice when findings are report-only. Cascade
 	// shows it when the hook is configured with show_output.
