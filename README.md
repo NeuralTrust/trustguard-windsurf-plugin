@@ -338,6 +338,14 @@ make uninstall-local  # remove the TrustGuard entries, bootstraps and binaries
 make dist VERSION=0.1.0
 ```
 
+## Branching strategy
+
+Branch from `main` and open pull requests against `main`. The
+[Dev release workflow](.github/workflows/dev-release.yml) updates `dev`
+after verifying a pilot build. Never target `dev` with a pull request or
+merge it back into `main`. To ship a stable build, review the changes
+since the pilot and merge the separate `release/vX.Y.Z` PR into `main`.
+
 ## Releasing the binary
 
 `main` requires a pull request, so the **Release** workflow never writes to it.
@@ -352,6 +360,51 @@ Merge your work, open the release pull request from the link the run summary
 leaves, then merge it. The first push finds `0.1.0` with empty checksums, so the
 publish job pushes `release/v0.1.0` with the real ones; merging that publishes
 `v0.1.0`.
+
+## Signed Dev builds
+
+Each eligible push to `main` builds `vX.Y.Z-dev.N` for the next stable
+version. The workflow skips stable release merges and changes confined to
+Markdown, `docs/` or `.github/`. To rebuild, select **Actions → Dev release →
+Run workflow** on `main` after any pending stable release has been tagged.
+
+The workflow uses the Go version pinned in the stable release workflow.
+It signs `SHA256SUMS`, publishes a prerelease with Latest disabled and
+downloads the assets again. It advances `dev` only if all files match,
+the tag identifies the candidate and `main` still points to the tested
+source. Run `make test-dev-release` to check release planning and packaging.
+
+### Verify a pilot build
+
+1. Select the `vX.Y.Z-dev.N` tag pointing at the current `dev` commit.
+   A more recent prerelease may have failed verification.
+2. Download all release assets into an empty directory. Verify the signature
+   with an independently pinned copy of the [Dev public key](docs/dev-signing.pub),
+   then check the files.
+
+   ```sh
+   openssl dgst -sha256 -verify /path/to/dev-signing.pub -signature SHA256SUMS.sig SHA256SUMS &&
+     shasum -a 256 -c SHA256SUMS
+   ```
+
+3. Confirm the signed list covers six binaries, `*_plugin.tar.gz` and
+   `*_build.json`. The archive contains the macOS launcher, the four
+   Devin Local hook registrations in `managed/macos/hooks.json` and the
+   license. Match `version` and `commit` in the build metadata to the selected
+   tag and `dev` commit. The `source` field identifies the commit on `main`.
+4. When testing the build in Devin Local, check that each TrustGuard hook
+   appears once and uses the launcher for the verified version.
+
+### Key rotation and rollback
+
+Restrict the `dev-release` environment to `main` and store the matching
+private key as `DEV_SIGNING_KEY` there. To rotate it, pause the workflow,
+distribute the new public key, update the checked-in key and environment
+secret, then run a manual build. Keep the previous public key for rollback.
+
+If publication fails, rerun from current `main`. Each pushed tag reserves
+its number. To roll back, pause updates and pin the hook definitions,
+launcher and binary together to a previously verified tag and commit.
 
 ## Verify
 
