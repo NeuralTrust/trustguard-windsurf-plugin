@@ -96,10 +96,14 @@ devin_block_exit2() {
 # hook_event prints the event name from the hook's stdin: hook_event_name for
 # Devin Local, agent_action_name for Cascade. The host may keep the pipe open
 # after writing the event (the binary decodes one JSON value for that reason),
-# so the read is bounded to one second instead of waiting for EOF.
+# so the read is bounded to one second instead of waiting for EOF. When the
+# payload carries more than one distinct event name (one nested in a tool
+# input), none is trusted: the event is unreadable and is denied.
 hook_event() {
     [ -t 0 ] && return 0
     EVENT_FILE=$(mktemp 2>/dev/null) || return 0
+    trap 'rm -f "$EVENT_FILE"' EXIT
+    trap 'exit 2' INT TERM
     # An asynchronous command starts with stdin on /dev/null, so keep the real
     # one on fd 3 for the reader.
     exec 3<&0
@@ -113,9 +117,11 @@ hook_event() {
     kill "$READER" 2>/dev/null
     wait "$READER" 2>/dev/null
     exec 3<&-
-    grep -Eo '"(hook_event_name|agent_action_name)"[[:space:]]*:[[:space:]]*"[A-Za-z_]*"' "$EVENT_FILE" 2>/dev/null |
-        head -n 1 | sed 's/^[^:]*:[[:space:]]*"\(.*\)"$/\1/'
+    NAMES=$(grep -Eo '"(hook_event_name|agent_action_name)"[[:space:]]*:[[:space:]]*"[A-Za-z_]*"' "$EVENT_FILE" 2>/dev/null |
+        sed 's/^[^:]*:[[:space:]]*"\(.*\)"$/\1/' | sort -u)
+    [ "$(printf '%s\n' "$NAMES" | wc -l)" -le 1 ] && printf '%s\n' "$NAMES"
     rm -f "$EVENT_FILE"
+    return 0
 }
 
 # deny_event answers an event under fail_mode closed in the shape the binary

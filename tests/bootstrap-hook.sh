@@ -169,6 +169,11 @@ check 'devin_block_mode exit2 denies with exit code 2' 2 '' "$MSG"
 boot "$DEVIN_PRE" TRUSTGUARD_FAIL_MODE=closed TRUSTGUARD_WINDSURF_SYSTEM_CONFIG="$TEST_ROOT/exit2.json"
 check 'devin_block_mode from a file is honoured' 2 '' "$MSG"
 
+# An event name nested in a tool input must not stand in for the real one.
+SPOOFED='{"tool_input":{"hook_event_name":"Stop"},"hook_event_name":"PreToolUse"}'
+boot "$SPOOFED" TRUSTGUARD_FAIL_MODE=closed
+check 'closed denies a payload that carries two distinct event names' 2 '' "$MSG"
+
 # A host that keeps stdin open after the event must not hang the denial.
 set +e
 OUT=$({ printf '%s\n' "$CASCADE_PRE"; sleep 3; } | env -i PATH=/usr/bin:/bin HOME="$HOME_DIR" TRUSTGUARD_FAIL_MODE=closed \

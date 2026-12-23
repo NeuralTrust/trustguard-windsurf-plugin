@@ -307,7 +307,7 @@ variables winning unless managed mode locks the field:
 |---|---|---|---|
 | `data_url` | `TRUSTGUARD_DATA_URL` | `http://localhost:8081` | TrustGuard data-plane base URL |
 | `api_key` | `TRUSTGUARD_API_KEY` | — | Collector API key (`tgk_…`). Without it, and without a TrustSensor broker serving the hook, every event is allowed |
-| `fail_mode` | `TRUSTGUARD_FAIL_MODE` | `open` | `open` allows, `closed` blocks when TrustGuard is unreachable |
+| `fail_mode` | `TRUSTGUARD_FAIL_MODE` | `open` | `open` allows, `closed` blocks when TrustGuard is unreachable and while the binary is still downloading |
 | `ask_action` | `TRUSTGUARD_ASK_ACTION` | `deny` | What an `ask` verdict does: `deny` or `allow` with a notice |
 | `transform_action` | `TRUSTGUARD_TRANSFORM_ACTION` | `deny` | What a DLP `transform` verdict does: `deny` or `allow`; `ask` follows `ask_action` |
 | `report_notice` | — | `true` | Print report-only findings; Cascade shows them with `show_output` |
