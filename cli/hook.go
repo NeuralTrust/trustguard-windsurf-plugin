@@ -283,9 +283,7 @@ func applyVerdict(cfg Config, res *EvaluateResponse) verdict {
 		return verdict{permission: permissionDeny, message: withReason(blockedMessage, reason), reason: reason}
 	case "transform":
 		msg := withReason("TrustGuard detected sensitive data", reason)
-		if cfg.TransformAction == "allow" {
-			return verdict{permission: permissionAllow, message: msg, reason: reason}
-		}
+		// A mask is never forwarded as is: Cascade and Devin hooks cannot rewrite.
 		return verdict{permission: permissionDeny, message: msg, reason: reason}
 	case "ask":
 		if cfg.AskAction == "allow" {

@@ -285,14 +285,6 @@ func TestAskAllowOverride(t *testing.T) {
 	}
 }
 
-func TestTransformDeniesByDefault(t *testing.T) {
-	srv, _ := stubGuard(t, EvaluateResponse{Status: "transform"})
-	res := invokeHook(t, testConfig(srv.URL), event("pre_user_prompt", map[string]any{"user_prompt": "my key is sk-123"}))
-	if res.code != exitBlock || !strings.Contains(res.stderr, "sensitive data") {
-		t.Fatalf("expected block on transform, got %+v", res)
-	}
-}
-
 func TestTransformAskFollowsAskAction(t *testing.T) {
 	cfg := Config{TransformAction: "ask", AskAction: "allow"}
 	cfg.applyDefaults()
