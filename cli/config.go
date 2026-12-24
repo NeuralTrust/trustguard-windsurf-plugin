@@ -23,9 +23,9 @@ type Config struct {
 	// FailMode decides the verdict when TrustGuard is unreachable or errors:
 	// "open" allows, "closed" blocks.
 	FailMode string `json:"fail_mode"`
-	// AskAction maps an `ask` verdict (a gate asking for confirmation).
-	// Cascade has no approval prompt, so "deny" (default) blocks the action
-	// and "allow" lets it through with a notice.
+	// AskAction maps an `ask` verdict (a policy asking for confirmation).
+	// Cascade has no approval prompt, so "allow" (default) lets the action
+	// through with a notice and "deny" blocks it.
 	AskAction string `json:"ask_action"`
 	// TransformAction is parsed so existing config files load; it has no effect on a mask, which is always denied.
 	TransformAction string `json:"transform_action"`
@@ -63,7 +63,7 @@ type Config struct {
 const (
 	defaultDataURL         = "http://localhost:8081"
 	defaultFailMode        = "open"
-	defaultAskAction       = "deny"
+	defaultAskAction       = "allow"
 	defaultTransformAction = "deny"
 	defaultTimeoutMS       = 5000
 	blockModeJSON          = "json"

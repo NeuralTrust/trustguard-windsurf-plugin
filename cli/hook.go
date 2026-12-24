@@ -278,7 +278,12 @@ func resultPayload(text string, raw json.RawMessage, budget int) map[string]any 
 
 func applyVerdict(cfg Config, res *EvaluateResponse) verdict {
 	reason := primaryReason(res.Findings)
-	switch res.Status {
+	status := res.Status
+	if status == "ask" && cfg.AskAction == "allow" && len(res.TransformedPayload) > 0 {
+		// Another Control masks the action that the ask lets through.
+		status = "transform"
+	}
+	switch status {
 	case "block":
 		return verdict{permission: permissionDeny, message: withReason(blockedMessage, reason), reason: reason}
 	case "transform":

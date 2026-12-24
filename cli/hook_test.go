@@ -254,7 +254,7 @@ func TestReadCodeGatesThePath(t *testing.T) {
 	}
 }
 
-func TestAskBlocksByDefault(t *testing.T) {
+func TestAskDenyOverride(t *testing.T) {
 	srv, _ := stubGuard(t, EvaluateResponse{
 		Status: "ask",
 		Findings: []Finding{{
@@ -263,9 +263,11 @@ func TestAskBlocksByDefault(t *testing.T) {
 			Outcome: &FindingOutcome{Action: "ask"},
 		}},
 	})
-	res := invokeHook(t, testConfig(srv.URL), event("pre_run_command", map[string]any{"command_line": "sudo ls"}))
+	cfg := testConfig(srv.URL)
+	cfg.AskAction = "deny"
+	res := invokeHook(t, cfg, event("pre_run_command", map[string]any{"command_line": "sudo ls"}))
 	if res.code != exitBlock {
-		t.Fatalf("ask must block when Cascade has no approval prompt, got %d", res.code)
+		t.Fatalf("ask_action deny must block, got %d", res.code)
 	}
 	if !strings.Contains(res.stderr, "no approval prompt") || !strings.Contains(res.stderr, "confirm-shell") {
 		t.Fatalf("expected the approval explanation and gate name, got %q", res.stderr)
@@ -275,13 +277,19 @@ func TestAskBlocksByDefault(t *testing.T) {
 	}
 }
 
-func TestAskAllowOverride(t *testing.T) {
+func TestAskGoesOnByDefault(t *testing.T) {
 	srv, _ := stubGuard(t, EvaluateResponse{Status: "ask"})
-	cfg := testConfig(srv.URL)
-	cfg.AskAction = "allow"
-	res := invokeHook(t, cfg, event("pre_run_command", map[string]any{"command_line": "sudo ls"}))
+	res := invokeHook(t, testConfig(srv.URL), event("pre_run_command", map[string]any{"command_line": "sudo ls"}))
 	if res.code != exitAllow || !strings.Contains(res.stdout, "would ask") {
 		t.Fatalf("expected allow with a notice, got %+v", res)
+	}
+}
+
+func TestAskWithAMaskIsDenied(t *testing.T) {
+	srv, _ := stubGuard(t, EvaluateResponse{Status: "ask", TransformedPayload: map[string]any{"input": "[MASKED]"}})
+	res := invokeHook(t, testConfig(srv.URL), event("pre_run_command", map[string]any{"command_line": "echo sk-123"}))
+	if res.code != exitBlock || !strings.Contains(res.stderr, "sensitive data") {
+		t.Fatalf("a mask under an ask must be denied, got %+v", res)
 	}
 }
 

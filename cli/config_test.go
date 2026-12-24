@@ -19,7 +19,7 @@ func TestEnvFillsConfig(t *testing.T) {
 	if cfg.APIKey != "tgk_env" || cfg.DataURL != "https://env.example" || cfg.FailMode != "closed" || cfg.TimeoutMS != 750 {
 		t.Fatalf("env not applied: %+v", cfg)
 	}
-	if cfg.AskAction != "deny" || cfg.TransformAction != "deny" || cfg.MaxContentBytes != defaultMaxContentBytes {
+	if cfg.AskAction != "allow" || cfg.TransformAction != "deny" || cfg.MaxContentBytes != defaultMaxContentBytes {
 		t.Fatalf("defaults not applied: %+v", cfg)
 	}
 }
@@ -31,7 +31,7 @@ func TestManagedModeLocksKeyFields(t *testing.T) {
 	if err := os.WriteFile(system, []byte(`{"api_key":"tgk_managed","data_url":"https://managed.example","fail_mode":"closed"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(user, []byte(`{"api_key":"tgk_user","data_url":"https://user.example","fail_mode":"open","timeout_ms":1234,"ask_action":"allow"}`), 0o600); err != nil {
+	if err := os.WriteFile(user, []byte(`{"api_key":"tgk_user","data_url":"https://user.example","fail_mode":"open","timeout_ms":1234,"ask_action":"deny"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -48,7 +48,7 @@ func TestManagedModeLocksKeyFields(t *testing.T) {
 	if cfg.APIKey != "tgk_managed" || cfg.DataURL != "https://managed.example" || cfg.FailMode != "closed" {
 		t.Fatalf("locked fields overridden: %+v", cfg)
 	}
-	if cfg.TimeoutMS != 1234 || cfg.AskAction != "allow" {
+	if cfg.TimeoutMS != 1234 || cfg.AskAction != "deny" {
 		t.Fatalf("soft prefs not applied: %+v", cfg)
 	}
 }
