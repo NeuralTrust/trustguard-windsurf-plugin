@@ -1,0 +1,50 @@
+{
+  "UserPromptSubmit": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/bin/sh \"/Library/Application Support/TrustGuard/windsurf-dev/releases/0.1.7-dev.1/trustguard-hook.sh\"",
+          "timeout": 30
+        }
+      ]
+    }
+  ],
+  "PreToolUse": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/bin/sh \"/Library/Application Support/TrustGuard/windsurf-dev/releases/0.1.7-dev.1/trustguard-hook.sh\"",
+          "timeout": 30
+        }
+      ]
+    }
+  ],
+  "PostToolUse": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/bin/sh \"/Library/Application Support/TrustGuard/windsurf-dev/releases/0.1.7-dev.1/trustguard-hook.sh\"",
+          "timeout": 30
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "matcher": "",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "/bin/sh \"/Library/Application Support/TrustGuard/windsurf-dev/releases/0.1.7-dev.1/trustguard-hook.sh\"",
+          "timeout": 30
+        }
+      ]
+    }
+  ]
+}
