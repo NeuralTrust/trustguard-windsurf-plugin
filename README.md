@@ -59,6 +59,25 @@ verdict lets the action through with a notice (`ask_action: deny` blocks it) and
 a **Transform** verdict (a mask) is always denied for prompts and tool calls. A tool result cannot be replaced,
 so a masked result is flagged as untrusted on stderr instead. Responses (`post_cascade_response`, Devin `Stop`) are only logged.
 
+## What the developer and the agent see
+
+A block or an ask carries the reason TrustGuard gives: `evidence.public_reason` of the
+first finding that decided and has one, as one line of at most 1 KiB. Without
+a reason the text is generic, also with a TrustGuard that does not send that
+field yet.
+
+| Verdict | Text | Without a reason |
+|---|---|---|
+| Block | `TrustGuard blocked this action: <reason>` | `TrustGuard blocked this action` |
+| Ask, `ask_action: deny` | `A TrustGuard policy requires approval for this action, and Cascade has no approval prompt, so it was blocked: <reason>` | The same text up to `blocked` |
+| Ask, `ask_action: allow` | `TrustGuard would ask for approval: <reason>` | `TrustGuard would ask for approval` |
+| Block or denied ask on a tool result | `TrustGuard flagged this tool result: <reason>`, then the advice to treat it as untrusted | `TrustGuard flagged this tool result.`, then the same advice |
+
+On Cascade a block goes to stderr and a notice to stdout. On Devin Local a
+block is the `reason` and the `additionalContext`, or stderr with
+`devin_block_mode: exit2`, and a notice is the `additionalContext`. Masks and
+report-only findings name the detection instead of a reason.
+
 ## Install
 
 ### Pilot

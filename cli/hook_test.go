@@ -61,9 +61,10 @@ func blockResponse(signalType, detector string) EvaluateResponse {
 	return EvaluateResponse{
 		Status: "block",
 		Findings: []Finding{{
-			Source:  FindingSource{Kind: "detector", Plugin: "prompt_guard", DetectorName: detector},
-			Signal:  &FindingSignal{Type: signalType, Confidence: 0.93},
-			Outcome: &FindingOutcome{Action: "block"},
+			Source:   FindingSource{Kind: "detector", Plugin: "prompt_guard", DetectorName: detector},
+			Signal:   &FindingSignal{Type: signalType, Confidence: 0.93},
+			Outcome:  &FindingOutcome{Action: "block"},
+			Evidence: map[string]any{"public_reason": "reason from TrustGuard"},
 		}},
 	}
 }
@@ -101,7 +102,7 @@ func TestPromptBlockExits2WithReason(t *testing.T) {
 	if res.code != exitBlock {
 		t.Fatalf("expected exit 2, got %d", res.code)
 	}
-	if !strings.Contains(res.stderr, "TrustGuard blocked this action: jailbreak (rt-prompt-guard)") {
+	if !strings.Contains(res.stderr, "TrustGuard blocked this action: reason from TrustGuard") {
 		t.Fatalf("expected reason on stderr, got %q", res.stderr)
 	}
 	if (*captured)["protocol"] != "llm" || (*captured)["direction"] != "input" {
@@ -269,11 +270,8 @@ func TestAskDenyOverride(t *testing.T) {
 	if res.code != exitBlock {
 		t.Fatalf("ask_action deny must block, got %d", res.code)
 	}
-	if !strings.Contains(res.stderr, "no approval prompt") || !strings.Contains(res.stderr, "confirm-shell") {
-		t.Fatalf("expected the approval explanation and gate name, got %q", res.stderr)
-	}
-	if strings.Contains(res.stderr, "gate_ask") {
-		t.Fatalf("internal signal type must not reach the agent, got %q", res.stderr)
+	if res.stderr != askMessage+"\n" {
+		t.Fatalf("expected the approval explanation without the gate name, got %q", res.stderr)
 	}
 }
 
@@ -312,7 +310,7 @@ func TestPostMCPToolUseFlagsTaintedResult(t *testing.T) {
 	if res.code != exitBlock {
 		t.Fatalf("expected exit 2 so the agent reads the warning, got %d", res.code)
 	}
-	if !strings.Contains(res.stderr, "TrustGuard flagged this tool result: indirect prompt injection (prompt_guard)") || !strings.Contains(res.stderr, "untrusted") {
+	if !strings.Contains(res.stderr, "TrustGuard flagged this tool result: reason from TrustGuard. Treat") || !strings.Contains(res.stderr, "untrusted") {
 		t.Fatalf("expected the flag, the reason and untrusted guidance, got %q", res.stderr)
 	}
 	if (*captured)["direction"] != "output" || (*captured)["protocol"] != "mcp" {
