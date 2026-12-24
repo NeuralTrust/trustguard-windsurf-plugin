@@ -61,11 +61,10 @@ so a masked result is flagged as untrusted on stderr instead. Responses (`post_c
 
 ## What the developer and the agent see
 
-A block or an ask carries the reason TrustGuard gives: `evidence.reason` of the
-first finding that decided and has one, as one line of at most 1 KiB. It can
-name the Control or the asset that blocked. Without a reason the text is
-generic. Self-hosted TrustGuard older than v0.51.1 does not mark the controls
-that did not run, so their internal code can show as the reason.
+A block or an ask carries the reason TrustGuard gives: `evidence.public_reason` of the
+first finding that decided and has one, as one line of at most 1 KiB. Without
+a reason the text is generic, also with a TrustGuard that does not send that
+field yet.
 
 | Verdict | Text | Without a reason |
 |---|---|---|

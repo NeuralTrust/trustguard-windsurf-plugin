@@ -310,7 +310,7 @@ func applyVerdict(cfg Config, res *EvaluateResponse) verdict {
 	}
 }
 
-// verdictReason is the text TrustGuard wrote for the verdict: evidence.reason of
+// verdictReason is the text TrustGuard wrote for the verdict: evidence.public_reason of
 // the first finding that has one and whose action is the response status. Findings
 // of controls that did not run are skipped. Empty when there is none.
 //
@@ -321,7 +321,7 @@ func verdictReason(res *EvaluateResponse) string {
 		if f.NotExecuted || f.Outcome == nil || f.Outcome.Action != res.Status {
 			continue
 		}
-		raw, _ := f.Evidence["reason"].(string)
+		raw, _ := f.Evidence["public_reason"].(string)
 		if reason := oneLine(raw); reason != "" {
 			return strings.TrimRight(clip(reason, maxReasonBytes), " ")
 		}

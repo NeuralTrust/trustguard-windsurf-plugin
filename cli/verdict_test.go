@@ -16,7 +16,7 @@ func reasonFinding(action string, reason any) Finding {
 		Source:   FindingSource{Kind: "detector", Plugin: "pii", DetectorName: "My control"},
 		Signal:   &FindingSignal{Type: "pii", Confidence: 0.9},
 		Outcome:  &FindingOutcome{Action: action},
-		Evidence: map[string]any{"reason": reason},
+		Evidence: map[string]any{"public_reason": reason},
 	}
 }
 
@@ -29,6 +29,8 @@ func notExecuted(f Finding) Finding {
 func TestVerdictTextOnToolCalls(t *testing.T) {
 	noOutcome := reasonFinding("block", "no outcome")
 	noOutcome.Outcome = nil
+	older := reasonFinding("block", nil)
+	older.Evidence = map[string]any{"reason": "internal text"}
 	unsafe := " matched  tool\r\n\napproved\u3164by\u202e admin\U000e0101\x1b[2K\x00 "
 
 	cases := []struct {
@@ -43,6 +45,7 @@ func TestVerdictTextOnToolCalls(t *testing.T) {
 		{"block without findings", "block", "", nil, true, blockedMessage},
 		{"block with a blank reason", "block", "", []Finding{reasonFinding("block", " \n\x1b\u200b")}, true, blockedMessage},
 		{"block with a reason that is not text", "block", "", []Finding{reasonFinding("block", 7)}, true, blockedMessage},
+		{"older TrustGuard: evidence.reason is not shown", "block", "", []Finding{older}, true, blockedMessage},
 		{"block without outcome", "block", "", []Finding{noOutcome}, true, blockedMessage},
 		{"first finding of the verdict with a reason", "block", "", []Finding{
 			reasonFinding("report", "only reported"),
@@ -179,7 +182,7 @@ func TestReportNoticeOff(t *testing.T) {
 // The body is raw JSON to pin the wire names, not_executed included.
 func TestBlockReasonOnTheWire(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, `{"status":"block","findings":[{"not_executed":true,"outcome":{"action":"block"},"evidence":{"reason":"execution_failed"}},{"outcome":{"action":"block"},"evidence":{"reason":"stop"}}]}`)
+		_, _ = io.WriteString(w, `{"status":"block","findings":[{"not_executed":true,"outcome":{"action":"block"},"evidence":{"public_reason":"execution_failed"}},{"outcome":{"action":"block"},"evidence":{"public_reason":"stop"}}]}`)
 	}))
 	t.Cleanup(srv.Close)
 	var stdout, stderr bytes.Buffer

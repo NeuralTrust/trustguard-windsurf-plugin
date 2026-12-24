@@ -64,7 +64,7 @@ func blockResponse(signalType, detector string) EvaluateResponse {
 			Source:   FindingSource{Kind: "detector", Plugin: "prompt_guard", DetectorName: detector},
 			Signal:   &FindingSignal{Type: signalType, Confidence: 0.93},
 			Outcome:  &FindingOutcome{Action: "block"},
-			Evidence: map[string]any{"reason": "reason from TrustGuard"},
+			Evidence: map[string]any{"public_reason": "reason from TrustGuard"},
 		}},
 	}
 }
