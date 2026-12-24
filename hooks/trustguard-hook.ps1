@@ -35,11 +35,11 @@ param(
     [switch]$Quiet
 )
 
-$Version = '0.1.6'
+$Version = '0.1.7'
 
 $Sha256 = @{
-    'amd64' = '308937b2c918f0029e5f3d41e8a964ac160849ca512486d4dcb540b236bea5b8'
-    'arm64' = '56416b9768a6f6398f88965ce030eb955b6e716f4d7bfed368495ebf3637bac0'
+    'amd64' = '7ee1d4e3ac0af69639709f169a3447c012c7934264b7f35031d4ccff09b298e8'
+    'arm64' = '36210d429b5b6d869fdacbaa7d1a23ab8c1e8017d11abea701639244c2b96697'
 }
 
 # Cascade writes the event and closes stdin; it may span several lines. The
