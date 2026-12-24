@@ -1,0 +1,129 @@
+name: Dev release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - '.github/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-release-main
+  cancel-in-progress: false
+
+env:
+  GOTOOLCHAIN: local
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      go_version: ${{ steps.plan.outputs.go_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Choose the next Dev version and stable Go toolchain
+        id: plan
+        run: |
+          set -euo pipefail
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "::notice::main has advanced"
+            exit 0
+          fi
+          python3 scripts/dev-release.py plan "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v5
+        if: steps.plan.outputs.version
+        with:
+          go-version: ${{ steps.plan.outputs.go_version }}
+
+      - name: Test release planning, hooks and the candidate binary
+        if: steps.plan.outputs.version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          make test-dev-release
+          python3 scripts/dev-release.py prepare "$VERSION"
+          make lint test
+
+  publish:
+    needs: test
+    if: needs.test.outputs.version && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: dev-release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.test.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ needs.test.outputs.go_version }}
+
+      - name: Build, pin and package the candidate
+        run: |
+          set -euo pipefail
+          python3 scripts/dev-release.py prepare "$VERSION"
+          scripts/build-dist.sh "$VERSION"
+          python3 scripts/release.py pin "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- cli/main.go hooks/trustguard-hook.sh hooks/trustguard-hook.ps1 managed/macos/hooks.json
+          git commit -m "chore(dev): $VERSION" -m "Dev build of $GITHUB_SHA."
+          python3 scripts/dev-release.py package
+          (cd dist && sha256sum --check SHA256SUMS)
+
+      - name: Sign and verify the checksums
+        env:
+          DEV_SIGNING_KEY: ${{ secrets.DEV_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          : "${DEV_SIGNING_KEY:?Missing dev-release signing key}"
+          openssl dgst -sha256 -sign /dev/stdin -out dist/SHA256SUMS.sig dist/SHA256SUMS <<< "$DEV_SIGNING_KEY"
+          openssl dgst -sha256 -verify docs/dev-signing.pub -signature dist/SHA256SUMS.sig dist/SHA256SUMS
+
+      - name: Publish the prerelease and advance dev
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          main="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [ "$main" != "$GITHUB_SHA" ]; then
+            echo "::notice::main advanced while building"
+            exit 0
+          fi
+          tag="v$VERSION"
+          git tag "$tag"
+          git push origin "refs/tags/$tag"
+          gh release create "$tag" dist/* --verify-tag --prerelease --latest=false \
+            --title "trustguard-windsurf $VERSION" \
+            --notes "Devin Local Dev build of $GITHUB_SHA. Verify SHA256SUMS.sig before checking SHA256SUMS."
+
+          # Compare the complete uploaded set, including the signed manifest.
+          gh release download "$tag" --dir "$RUNNER_TEMP/candidate"
+          diff -r dist "$RUNNER_TEMP/candidate"
+          if [ "$(git ls-remote --exit-code origin "refs/tags/$tag" | cut -f1)" != "$(git rev-parse HEAD)" ]; then
+            echo "::error::The prerelease tag does not identify this candidate"
+            exit 1
+          fi
+          main="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [ "$main" = "$GITHUB_SHA" ]; then
+            git push --force-with-lease origin HEAD:refs/heads/dev
+          else
+            echo "::notice::main advanced during publication, leaving dev unchanged"
+          fi

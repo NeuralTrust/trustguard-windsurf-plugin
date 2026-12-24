@@ -28,6 +28,9 @@ jobs:
       - name: Test
         run: make test
 
+      - name: Test Dev release planning and packaging
+        run: make test-dev-release
+
       - name: Bootstrap script syntax
         run: sh -n hooks/trustguard-hook.sh
 
