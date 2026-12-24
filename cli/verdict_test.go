@@ -134,6 +134,7 @@ func TestVerdictTextOnToolResults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, _ := stubGuard(t, EvaluateResponse{Status: tc.status, Findings: tc.findings})
 			cfg := testConfig(srv.URL)
+			cfg.AskAction = "deny"
 			want := tc.want + untrustedAdvice
 
 			cascade := invokeHook(t, cfg, event(eventPostMCPToolUse, map[string]any{"mcp_tool_name": "t", "mcp_result": "r"}))

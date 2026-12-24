@@ -36,8 +36,8 @@ switch without a rebuild.
 Unlike Cascade, Devin Local **does** prompt the developer for approval, has a
 `PermissionRequest` event carrying `tool_name` and `tool_input`, and lets a
 `PreToolUse` hook rewrite the call through `hookSpecificOutput.updatedInput`.
-None of the three is used yet: an **Ask** verdict still blocks by default
-(`ask_action`) and a **Transform** verdict (a mask) is always denied.
+None of the three is used yet: an **Ask** verdict lets the action through with
+a notice (`ask_action`) and a **Transform** verdict (a mask) is always denied.
 Mapping *ask* onto the real approval prompt, and *transform* onto
 `updatedInput`, is the obvious next step now that both are
 confirmed to exist (see [`docs/devin-spike.md`](./docs/devin-spike.md)).
@@ -55,8 +55,8 @@ the verdict from the exit code:
 | other | The action proceeds | Nothing happens |
 
 There is no approval prompt and no input rewriting, so a TrustGuard **Ask**
-verdict blocks by default (`ask_action`) and a **Transform** verdict (a mask)
-is always denied for prompts and tool calls. A tool result cannot be replaced,
+verdict lets the action through with a notice (`ask_action: deny` blocks it) and
+a **Transform** verdict (a mask) is always denied for prompts and tool calls. A tool result cannot be replaced,
 so a masked result is flagged as untrusted on stderr instead. Responses (`post_cascade_response`, Devin `Stop`) are only logged.
 
 ## What the developer and the agent see
@@ -328,7 +328,7 @@ variables winning unless managed mode locks the field:
 | `data_url` | `TRUSTGUARD_DATA_URL` | `http://localhost:8081` | TrustGuard data-plane base URL |
 | `api_key` | `TRUSTGUARD_API_KEY` | — | Collector API key (`tgk_…`). Without it, and without a TrustSensor broker serving the hook, every event is allowed |
 | `fail_mode` | `TRUSTGUARD_FAIL_MODE` | `open` | `open` allows, `closed` blocks when TrustGuard is unreachable and while the binary is still downloading |
-| `ask_action` | `TRUSTGUARD_ASK_ACTION` | `deny` | What an `ask` verdict does: `deny` or `allow` with a notice |
+| `ask_action` | `TRUSTGUARD_ASK_ACTION` | `allow` | What an `ask` verdict does: `allow` with a notice, or `deny` |
 | `transform_action` | `TRUSTGUARD_TRANSFORM_ACTION` | _(ignored)_ | Accepted so existing config files load; a mask is denied whatever the value |
 | `report_notice` | — | `true` | Print report-only findings; Cascade shows them with `show_output` |
 | `timeout_ms` | `TRUSTGUARD_TIMEOUT_MS` | `5000` | Per-call evaluate timeout |
