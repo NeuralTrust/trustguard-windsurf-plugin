@@ -28,7 +28,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       go_version: ${{ steps.plan.outputs.go_version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -68,7 +68,7 @@ jobs:
     env:
       VERSION: ${{ needs.test.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-go@v5
