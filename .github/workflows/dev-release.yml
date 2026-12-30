@@ -43,7 +43,7 @@ jobs:
           fi
           python3 scripts/dev-release.py plan "$GITHUB_EVENT_NAME" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         if: steps.plan.outputs.version
         with:
           go-version: ${{ steps.plan.outputs.go_version }}
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: ${{ needs.test.outputs.go_version }}
 
